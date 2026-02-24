@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo, useCallback, Suspense, lazy } from 'react';
 import logo from './assets/logo.png';
 import { useDispatch, useSelector } from 'react-redux';
-import { fetchTodos } from './redux/todoSlice';
-import TodoInput from './components/TodoInput';
+import { fetchTodos, toggleTodo, deleteTodo } from './redux/todoSlice';
 import TodoItem from './components/TodoItem';
-import { Rocket, Moon, Sun } from 'lucide-react';
+import { Moon, Sun } from 'lucide-react';
+
+const TodoInput = lazy(() => import('./components/TodoInput'));
 
 export default function App() {
   const dispatch = useDispatch();
@@ -23,8 +24,16 @@ export default function App() {
     }
   }, [darkMode]);
 
-  const incompleteTodos = items.filter(t => !t.completed);
-  const completeTodos = items.filter(t => t.completed);
+  const incompleteTodos = useMemo(() => items.filter(t => !t.completed), [items]);
+  const completeTodos = useMemo(() => items.filter(t => t.completed), [items]);
+
+  const handleToggle = useCallback((todo) => {
+    dispatch(toggleTodo(todo));
+  }, [dispatch]);
+
+  const handleDelete = useCallback((id) => {
+    dispatch(deleteTodo(id));
+  }, [dispatch]);
 
   return (
     <div className="min-h-screen bg-gray-100 dark:bg-gray-900 transition-colors duration-300 py-10">
@@ -42,7 +51,9 @@ export default function App() {
           </button>
         </div>
 
-        <TodoInput />
+        <Suspense fallback={<p className="text-center text-gray-500 mb-8">Memuat input...</p>}>
+          <TodoInput />
+        </Suspense>
 
         {loading && <p className="text-center text-gray-500">Memuat data...</p>}
 
@@ -66,13 +77,23 @@ export default function App() {
           </div>
           </div>
           {incompleteTodos.map(todo => (
-            <TodoItem key={`inc-${todo.id}`} todo={todo} />
+            <TodoItem 
+              key={`inc-${todo.id}`} 
+              todo={todo} 
+              onToggle={handleToggle} 
+              onDelete={handleDelete} 
+            />
           ))}
         </div>
 
         <div>
           {completeTodos.map(todo => (
-            <TodoItem key={`comp-${todo.id}`} todo={todo} />
+            <TodoItem 
+              key={`comp-${todo.id}`} 
+              todo={todo} 
+              onToggle={handleToggle} 
+              onDelete={handleDelete} 
+            />
           ))}
         </div>
 
